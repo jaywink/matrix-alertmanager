@@ -23,7 +23,21 @@ const utils = {
         return roomId
     },
 
-    formatAlert: data => {
+    getSilenceURL: (alert, externalURL) => {
+        /*
+        Construct a precise silence URL from labels on this alert
+        */
+        if (!externalURL) {
+            return ''
+        }
+        const matchers = Object.entries(alert.labels)
+            .map(([label, value]) => `${label}="${value}"`)
+            .join(",")
+        const filter = encodeURIComponent(`{${matchers}}`)
+        return `${externalURL.replace(/\/+$/, '')}/#/silences/new?filter=${filter}`
+    },
+
+    formatAlert: (data, externalURL) => {
         /*
         Format a single alert into a message string.
          */
@@ -91,6 +105,9 @@ const utils = {
                     if (url.includes('{generatorURL}')) {
                         url = url.replace('{generatorURL}', data.generatorURL)
                     }
+                    if (url.includes('{silenceURL}')) {
+                        url = url.replace('{silenceURL}', utils.getSilenceURL(data, externalURL))
+                    }
 
                     // This is a way to check if the `url` contains a single
                     // annotation. If it's a single annotation and the data for
@@ -129,7 +146,7 @@ const utils = {
         let alerts = []
 
         data.alerts.forEach(alert => {
-            alerts.push(utils.formatAlert(alert))
+            alerts.push(utils.formatAlert(alert, data.externalURL))
         })
         return alerts
     },
